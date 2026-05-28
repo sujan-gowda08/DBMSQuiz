@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DBMS Quiz — In Progress</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#060b14; --surface:#0d1929; --surface2:#112240;
+    --accent:#00d4ff; --accent2:#0affb5; --accent3:#ff6b35;
+    --text:#e8f4fd; --muted:#6b8cae; --border:rgba(0,212,255,0.2);
+    --glow:0 0 20px rgba(0,212,255,0.3);
+    --query-color:#ffd166; --theory-color:#a8dadc;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;min-height:100vh}
+  .bg-grid{position:fixed;inset:0;z-index:0;
+    background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);
+    background-size:40px 40px;}
+  .wrap{position:relative;z-index:2;max-width:900px;margin:0 auto;padding:20px}
+  /* Top bar */
+  .topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 0 24px;flex-wrap:wrap;gap:12px}
+  .logo-sm{font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:900;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+  .user-badge{background:var(--surface);border:1px solid var(--border);border-radius:4px;
+    padding:8px 16px;font-size:13px;display:flex;align-items:center;gap:10px}
+  .user-badge span{color:var(--accent);font-family:'Share Tech Mono',monospace}
+  /* Progress */
+  .progress-wrap{margin-bottom:20px}
+  .progress-bar-container{background:var(--surface);border:1px solid var(--border);
+    border-radius:4px;height:6px;overflow:hidden;margin-bottom:8px}
+  .progress-bar{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));
+    transition:width 0.4s ease;border-radius:4px}
+  .progress-info{display:flex;justify-content:space-between;font-size:12px;
+    font-family:'Share Tech Mono',monospace;color:var(--muted)}
+  /* Question nav dots */
+  .q-dots{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:24px}
+  .q-dot{width:28px;height:28px;border-radius:2px;
+    background:var(--surface);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    font-size:10px;cursor:pointer;transition:all 0.2s;font-family:'Share Tech Mono',monospace}
+  .q-dot.answered{border-color:var(--accent2);background:rgba(10,255,181,0.1);color:var(--accent2)}
+  .q-dot.current{border-color:var(--accent);background:rgba(0,212,255,0.15);color:var(--accent)}
+  .q-dot.skipped{border-color:var(--accent3);background:rgba(255,107,53,0.08);color:var(--accent3)}
+  /* Question card */
+  .q-card{background:var(--surface);border:1px solid var(--border);border-radius:4px;
+    padding:32px;position:relative;overflow:hidden;margin-bottom:20px}
+  .q-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+  .q-card.query-type::before{background:linear-gradient(90deg,var(--query-color),transparent)}
+  .q-card.theory-type::before{background:linear-gradient(90deg,var(--theory-color),transparent)}
+  .q-meta{display:flex;gap:12px;align-items:center;margin-bottom:20px}
+  .q-num{font-family:'Orbitron',sans-serif;font-size:0.9rem;color:var(--muted)}
+  .q-badge{padding:3px 12px;border-radius:2px;font-size:11px;letter-spacing:2px;
+    font-family:'Share Tech Mono',monospace;text-transform:uppercase}
+  .q-badge.query{background:rgba(255,209,102,0.1);border:1px solid var(--query-color);color:var(--query-color)}
+  .q-badge.theory{background:rgba(168,218,220,0.1);border:1px solid var(--theory-color);color:var(--theory-color)}
+  .q-text{font-size:1.2rem;line-height:1.6;margin-bottom:24px;font-weight:500}
+  .code-block{
+    background:#010d1a;border:1px solid rgba(0,212,255,0.15);
+    border-radius:4px;padding:16px 20px;
+    font-family:'Share Tech Mono',monospace;
+    font-size:13px;color:#a8dadc;line-height:1.8;
+    margin:12px 0 20px;white-space:pre;overflow-x:auto;
+  }
+  /* Options */
+  .options{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    padding:14px 20px;background:var(--surface2);
+    border:1px solid var(--border);border-radius:4px;
+    cursor:pointer;transition:all 0.2s;display:flex;gap:12px;align-items:center;
+    font-size:1rem;
+  }
+  .opt:hover{border-color:var(--accent);background:rgba(0,212,255,0.05)}
+  .opt.selected{border-color:var(--accent);background:rgba(0,212,255,0.1);color:var(--accent)}
+  .opt-label{
+    width:28px;height:28px;border-radius:2px;flex-shrink:0;
+    background:var(--bg);border:1px solid var(--border);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Share Tech Mono',monospace;font-size:12px;
+    transition:all 0.2s;
+  }
+  .opt.selected .opt-label{background:var(--accent);color:#000;border-color:var(--accent)}
+  /* Nav buttons */
+  .nav-btns{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{padding:12px 28px;border-radius:2px;font-family:'Orbitron',sans-serif;
+    font-size:12px;font-weight:700;letter-spacing:2px;cursor:pointer;
+    border:none;text-transform:uppercase;transition:all 0.2s}
+  .btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#000}
+  .btn-primary:hover{transform:translateY(-2px);box-shadow:0 8px 25px rgba(0,212,255,0.3)}
+  .btn-secondary{background:transparent;border:1px solid var(--border);color:var(--muted)}
+  .btn-secondary:hover{border-color:var(--accent);color:var(--text)}
+  .btn-danger{background:transparent;border:1px solid var(--accent3);color:var(--accent3)}
+  .btn-danger:hover{background:rgba(255,107,53,0.1)}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;transform:none}
+  /* Submit overlay */
+  .overlay{position:fixed;inset:0;z-index:100;background:rgba(6,11,20,0.95);
+    display:flex;align-items:center;justify-content:center}
+  .overlay.hidden{display:none}
+  .modal{background:var(--surface);border:1px solid var(--accent);border-radius:4px;
+    padding:40px;max-width:480px;width:90%;text-align:center;position:relative}
+  .modal::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .modal h3{font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--accent);
+    letter-spacing:2px;margin-bottom:16px}
+  .modal p{color:var(--muted);font-size:14px;margin-bottom:24px;line-height:1.6}
+  .modal-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+  /* Timer */
+  .timer{font-family:'Share Tech Mono',monospace;font-size:14px;color:var(--accent3)}
+</style>
+</head>
+<body>
+<div class="bg-grid"></div>
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo-sm">DBMS QUIZ</div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <div class="timer" id="timerDisplay">⏱ 00:00</div>
+      <div class="user-badge">
+        <span id="userNameDisplay">Student</span>
+        <span style="color:var(--muted)">|</span>
+        <span id="userBranchDisplay" style="color:var(--accent2)">-</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar-container"><div class="progress-bar" id="progressBar" style="width:2%"></div></div>
+    <div class="progress-info">
+      <span id="progressText">Question 1 of 50</span>
+      <span id="answeredCount">0 answered</span>
+    </div>
+  </div>
+
+  <div class="q-dots" id="qDots"></div>
+
+  <div class="q-card" id="qCard">
+    <div class="q-meta">
+      <div class="q-num" id="qNum">Q.01</div>
+      <div class="q-badge" id="qBadge">Query</div>
+    </div>
+    <div class="q-text" id="qText"></div>
+    <div class="code-block hidden" id="codeBlock"></div>
+    <div class="options" id="optionsContainer"></div>
+  </div>
+
+  <div class="nav-btns">
+    <button class="btn btn-secondary" id="prevBtn" onclick="navigate(-1)" disabled>← Prev</button>
+    <button class="btn btn-primary" id="nextBtn" onclick="navigate(1)">Next →</button>
+    <button class="btn btn-secondary" onclick="skipQuestion()">Skip</button>
+    <button class="btn btn-danger" onclick="showSubmitModal()" id="submitBtn">Submit Quiz</button>
+  </div>
+</div>
+
+<!-- Submit confirmation modal -->
+<div class="overlay hidden" id="submitOverlay">
+  <div class="modal">
+    <h3>⚠ Submit Quiz?</h3>
+    <p id="submitInfo">You are about to submit the quiz. This action cannot be undone.</p>
+    <div class="modal-btns">
+      <button class="btn btn-primary" onclick="submitQuiz()">Submit Now</button>
+      <button class="btn btn-secondary" onclick="closeModal()">Continue Quiz</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/questions.js"></script>
+<script>
+let currentQ = 0;
+let answers = new Array(50).fill(-1);
+let skipped = new Array(50).fill(false);
+let startTime = Date.now();
+let timerInterval;
+let user;
+
+window.onload = () => {
+  user = JSON.parse(sessionStorage.getItem('dbmsCurrentUser'));
+  if (!user) { window.location.href = '../index.html'; return; }
+  document.getElementById('userNameDisplay').textContent = user.name;
+  document.getElementById('userBranchDisplay').textContent = user.branch;
+  buildDots();
+  renderQuestion(0);
+  startTimer();
+};
+
+function startTimer() {
+  timerInterval = setInterval(() => {
+    const elapsed = Math.floor((Date.now() - startTime) / 1000);
+    const m = String(Math.floor(elapsed/60)).padStart(2,'0');
+    const s = String(elapsed%60).padStart(2,'0');
+    document.getElementById('timerDisplay').textContent = `⏱ ${m}:${s}`;
+  }, 1000);
+}
+
+function buildDots() {
+  const container = document.getElementById('qDots');
+  DBMS_QUESTIONS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'q-dot';
+    d.textContent = i + 1;
+    d.id = `dot-${i}`;
+    d.onclick = () => renderQuestion(i);
+    container.appendChild(d);
+  });
+}
+
+function renderQuestion(idx) {
+  currentQ = idx;
+  const q = DBMS_QUESTIONS[idx];
+  const card = document.getElementById('qCard');
+  card.className = `q-card ${q.type === 'query' ? 'query-type' : 'theory-type'}`;
+
+  document.getElementById('qNum').textContent = `Q.${String(idx+1).padStart(2,'0')}`;
+  const badge = document.getElementById('qBadge');
+  badge.textContent = q.type === 'query' ? '🔍 SQL Query' : '📖 Theory';
+  badge.className = `q-badge ${q.type}`;
+
+  // Parse question — code blocks are after \n\n
+  const parts = q.q.split('\n\n');
+  let mainText = parts[0];
+  let codeText = parts.slice(1).join('\n\n');
+
+  document.getElementById('qText').textContent = mainText;
+  const cb = document.getElementById('codeBlock');
+  if (codeText.trim()) {
+    cb.textContent = codeText.trim();
+    cb.classList.remove('hidden');
+  } else {
+    cb.classList.add('hidden');
+  }
+
+  // Options
+  const optCont = document.getElementById('optionsContainer');
+  optCont.innerHTML = '';
+  const labels = ['A','B','C','D'];
+  q.opts.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = `opt ${answers[idx] === i ? 'selected' : ''}`;
+    div.onclick = () => selectOption(i);
+    div.innerHTML = `<div class="opt-label">${labels[i]}</div><div>${opt}</div>`;
+    optCont.appendChild(div);
+  });
+
+  // Update dots
+  document.querySelectorAll('.q-dot').forEach((d, i) => {
+    d.className = 'q-dot';
+    if (i === idx) d.classList.add('current');
+    else if (answers[i] !== -1) d.classList.add('answered');
+    else if (skipped[i]) d.classList.add('skipped');
+  });
+
+  // Progress
+  const answered = answers.filter(a => a !== -1).length;
+  document.getElementById('progressBar').style.width = `${Math.max(2, ((idx+1)/50)*100)}%`;
+  document.getElementById('progressText').textContent = `Question ${idx+1} of 50`;
+  document.getElementById('answeredCount').textContent = `${answered} answered`;
+
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').textContent = idx === 49 ? 'Finish →' : 'Next →';
+}
+
+function selectOption(i) {
+  answers[currentQ] = i;
+  skipped[currentQ] = false;
+  renderQuestion(currentQ);
+}
+
+function navigate(dir) {
+  const next = currentQ + dir;
+  if (next < 0 || next > 49) return;
+  if (next === 50) { showSubmitModal(); return; }
+  renderQuestion(next);
+}
+
+function skipQuestion() {
+  if (answers[currentQ] === -1) skipped[currentQ] = true;
+  if (currentQ < 49) renderQuestion(currentQ + 1);
+}
+
+function showSubmitModal() {
+  const answered = answers.filter(a => a !== -1).length;
+  const unanswered = 50 - answered;
+  document.getElementById('submitInfo').textContent =
+    `You have answered ${answered}/50 questions. ${unanswered > 0 ? `${unanswered} question(s) are unanswered and will be marked incorrect.` : 'Great job!'}`;
+  document.getElementById('submitOverlay').classList.remove('hidden');
+}
+
+function closeModal() {
+  document.getElementById('submitOverlay').classList.add('hidden');
+}
+
+function submitQuiz() {
+  clearInterval(timerInterval);
+  const elapsed = Math.floor((Date.now() - startTime) / 1000);
+  let score = 0, queryCorrect = 0, theoryCorrect = 0;
+  const details = DBMS_QUESTIONS.map((q, i) => {
+    const correct = answers[i] === q.ans;
+    if (correct) {
+      score++;
+      if (q.type === 'query') queryCorrect++;
+      else theoryCorrect++;
+    }
+    return { question: q.q.split('\n\n')[0], type: q.type, chosen: answers[i], correct: q.ans, isCorrect: correct, explain: q.explain };
+  });
+
+  const result = {
+    user, score, queryCorrect, theoryCorrect,
+    total: 50, elapsed,
+    details, timestamp: new Date().toISOString()
+  };
+
+  // Save to localStorage
+  const allResults = JSON.parse(localStorage.getItem('dbmsResults') || '[]');
+  allResults.push(result);
+  localStorage.setItem('dbmsResults', JSON.stringify(allResults));
+  sessionStorage.setItem('dbmsLatestResult', JSON.stringify(result));
+  window.location.href = 'results.html';
+}
+</script>
+</body>
+</html>
